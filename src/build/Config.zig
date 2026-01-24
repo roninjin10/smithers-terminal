@@ -61,7 +61,7 @@ emit_webdata: bool = false,
 emit_unicode_table_gen: bool = false,
 
 /// Environmental properties
-env: std.process.EnvMap,
+env: *std.process.Environ.Map,
 
 pub fn init(b: *std.Build, appVersion: []const u8) !Config {
     // Setup our standard Zig target and optimize options, i.e.
@@ -102,14 +102,11 @@ pub fn init(b: *std.Build, appVersion: []const u8) !Config {
     const gtk_targets = gtk.targets(b);
 
     // We use env vars throughout the build so we grab them immediately here.
-    var env = try std.process.getEnvMap(b.allocator);
-    errdefer env.deinit();
-
     var config: Config = .{
         .optimize = optimize,
         .target = target,
         .wasm_target = wasm_target,
-        .env = env,
+        .env = &b.graph.environ_map,
     };
 
     //---------------------------------------------------------------
@@ -222,7 +219,7 @@ pub fn init(b: *std.Build, appVersion: []const u8) !Config {
         // Is ghostty a dependency? If so, skip git detection.
         // @src().file won't resolve from b.build_root unless ghostty
         // is the project being built.
-        b.build_root.handle.access(@src().file, .{}) catch break :version .{
+        b.build_root.handle.access(b.graph.io, @src().file, .{}) catch break :version .{
             .major = app_version.major,
             .minor = app_version.minor,
             .patch = app_version.patch,
@@ -291,8 +288,8 @@ pub fn init(b: *std.Build, appVersion: []const u8) !Config {
 
         // If we're in a nix shell we default to doing this.
         // Note: we purposely never deinit envmap because we leak the strings
-        if (env.get("IN_NIX_SHELL") == null) break :patch_rpath null;
-        break :patch_rpath env.get("LD_LIBRARY_PATH");
+        if (b.graph.environ_map.get("IN_NIX_SHELL") == null) break :patch_rpath null;
+        break :patch_rpath b.graph.environ_map.get("LD_LIBRARY_PATH");
     };
 
     config.pie = b.option(
@@ -358,7 +355,7 @@ pub fn init(b: *std.Build, appVersion: []const u8) !Config {
         if (system_package) break :emit_docs true;
 
         // We only default to true if we can find pandoc.
-        const path = expandPath(b.allocator, "pandoc") catch
+        const path = expandPath(b.allocator, b.graph.io, "pandoc") catch
             break :emit_docs false;
         defer if (path) |p| b.allocator.free(p);
         break :emit_docs path != null;

@@ -2,11 +2,12 @@ const std = @import("std");
 const builtin = @import("builtin");
 const Allocator = std.mem.Allocator;
 const testing = std.testing;
+const Io = std.Io;
 
 /// Search for "cmd" in the PATH and return the absolute path. This will
 /// always allocate if there is a non-null result. The caller must free the
 /// resulting value.
-pub fn expand(alloc: Allocator, cmd: []const u8) !?[]u8 {
+pub fn expand(alloc: Allocator, io: Io, cmd: []const u8) !?[]u8 {
     // If the command already contains a slash, then we return it as-is
     // because it is assumed to be absolute or relative.
     if (std.mem.indexOfScalar(u8, cmd, '/') != null) {
@@ -19,7 +20,10 @@ pub fn expand(alloc: Allocator, cmd: []const u8) !?[]u8 {
             const path = try std.unicode.utf16LeToUtf8Alloc(alloc, win_path);
             break :blk path;
         },
-        else => std.posix.getenvZ("PATH") orelse return null,
+        else => blk: {
+            const env_path = std.c.getenv("PATH") orelse return null;
+            break :blk std.mem.span(env_path);
+        },
     };
     defer if (builtin.os.tag == .windows) alloc.free(PATH);
 
@@ -39,7 +43,8 @@ pub fn expand(alloc: Allocator, cmd: []const u8) !?[]u8 {
         const full_path = path_buf[0..path_len :0];
 
         // Stat it
-        const f = std.fs.cwd().openFile(
+        const f = Io.Dir.cwd().openFile(
+            io,
             full_path,
             .{},
         ) catch |err| switch (err) {
@@ -52,9 +57,9 @@ pub fn expand(alloc: Allocator, cmd: []const u8) !?[]u8 {
             },
             else => return err,
         };
-        defer f.close();
-        const stat = try f.stat();
-        if (stat.kind != .directory and isExecutable(stat.mode)) {
+        defer f.close(io);
+        const stat = f.stat(io) catch continue;
+        if (stat.kind != .directory and isExecutable(stat.permissions)) {
             return try alloc.dupe(u8, full_path);
         }
     }
@@ -64,8 +69,9 @@ pub fn expand(alloc: Allocator, cmd: []const u8) !?[]u8 {
     return null;
 }
 
-fn isExecutable(mode: std.fs.File.Mode) bool {
+fn isExecutable(permissions: Io.File.Permissions) bool {
     if (builtin.os.tag == .windows) return true;
+    const mode = permissions.toMode();
     return mode & 0o0111 != 0;
 }
 

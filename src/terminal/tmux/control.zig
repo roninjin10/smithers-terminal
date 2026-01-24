@@ -120,7 +120,7 @@ pub const Parser = struct {
                     std.mem.startsWith(u8, line, "%error"))
                 {
                     const err = std.mem.startsWith(u8, line, "%error");
-                    const output = std.mem.trimRight(u8, written[0..idx], "\r\n");
+                    const output = std.mem.trimEnd(u8, written[0..idx], "\r\n");
 
                     // If it is an error then log it.
                     if (err) log.warn("tmux control mode error={s}", .{output});

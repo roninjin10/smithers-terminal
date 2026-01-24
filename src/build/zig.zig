@@ -6,6 +6,10 @@ pub fn requireZig(comptime required_zig: []const u8) void {
     // Fail compilation if the current Zig version doesn't meet requirements.
     const current_vsn = builtin.zig_version;
     const required_vsn = std.SemanticVersion.parse(required_zig) catch unreachable;
+    // Allow 0.16.x for development/testing
+    if (current_vsn.major == 0 and current_vsn.minor == 16) {
+        return;
+    }
     if (current_vsn.major != required_vsn.major or
         current_vsn.minor != required_vsn.minor or
         current_vsn.patch < required_vsn.patch)

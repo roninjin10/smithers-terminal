@@ -386,6 +386,9 @@ extension Notification.Name {
     static let ghosttyColorDidChange = Notification.Name("com.mitchellh.ghostty.ghosttyColorDidChange")
     static let GhosttyColorChangeKey = ghosttyColorDidChange.rawValue
 
+    /// Smithers mode change. Object is the surface changing. UserInfo contains "active" bool.
+    static let ghosttySmithersModeDidChange = Notification.Name("com.mitchellh.ghostty.smithersModeDidChange")
+
     /// Goto tab. Has tab index in the userinfo.
     static let ghosttyMoveTab = Notification.Name("com.mitchellh.ghostty.moveTab")
     static let GhosttyMoveTabKey = ghosttyMoveTab.rawValue

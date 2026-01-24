@@ -59,6 +59,10 @@ struct TerminalView<ViewModel: TerminalViewModel>: View {
     @FocusedValue(\.ghosttySurfacePwd) private var surfacePwd
     @FocusedValue(\.ghosttySurfaceCellSize) private var cellSize
 
+    // Agent overlay state
+    @State private var agentActive = false
+    @StateObject private var agentBridge = AgentBridge()
+
     // The pwd of the focused surface as a URL
     private var pwdURL: URL? {
         guard let surfacePwd, surfacePwd != "" else { return nil }
@@ -106,6 +110,12 @@ struct TerminalView<ViewModel: TerminalViewModel>: View {
                 }
                 // Ignore safe area to extend up in to the titlebar region if we have the "hidden" titlebar style
                 .ignoresSafeArea(.container, edges: ghostty.config.macosTitlebarStyle == "hidden" ? .top : [])
+                .opacity(agentActive ? 0.3 : 1.0)
+
+                // Agent overlay
+                if agentActive {
+                    AgentOverlay(bridge: agentBridge)
+                }
 
                 if let surfaceView = lastFocusedSurface.value {
                     TerminalCommandPaletteView(
@@ -123,6 +133,11 @@ struct TerminalView<ViewModel: TerminalViewModel>: View {
                 }
             }
             .frame(maxWidth: .greatestFiniteMagnitude, maxHeight: .greatestFiniteMagnitude)
+            .onReceive(NotificationCenter.default.publisher(for: .ghosttySmithersModeDidChange)) { notification in
+                if let active = notification.userInfo?["active"] as? Bool {
+                    agentActive = active
+                }
+            }
         }
     }
 }

@@ -27,7 +27,7 @@ pub fn current(alloc: Allocator, pid: std.os.linux.pid_t) !?[]const u8 {
 
     // Find the last ':'
     const idx = std.mem.lastIndexOfScalar(u8, contents, ':') orelse return null;
-    const result = std.mem.trimRight(u8, contents[idx + 1 ..], " \r\n");
+    const result = std.mem.trimEnd(u8, contents[idx + 1 ..], " \r\n");
     return try alloc.dupe(u8, result);
 }
 
@@ -192,7 +192,7 @@ pub fn controllers(alloc: Allocator, cgroup: []const u8) ![]const u8 {
     defer alloc.free(contents);
 
     // Return our raw list of controllers
-    const result = std.mem.trimRight(u8, contents, " \r\n");
+    const result = std.mem.trimEnd(u8, contents, " \r\n");
     return try alloc.dupe(u8, result);
 }
 

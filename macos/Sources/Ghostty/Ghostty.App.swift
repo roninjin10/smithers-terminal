@@ -636,6 +636,9 @@ extension Ghostty {
             case GHOSTTY_ACTION_PRESENT_TERMINAL:
                 return presentTerminal(app, target: target)
 
+            case GHOSTTY_ACTION_SMITHERS_MODE:
+                smithersMode(app, target: target, v: action.action.smithers_mode)
+
             case GHOSTTY_ACTION_TOGGLE_TAB_OVERVIEW:
                 fallthrough
             case GHOSTTY_ACTION_TOGGLE_WINDOW_DECORATIONS:
@@ -2064,6 +2067,31 @@ extension Ghostty {
                 default:
                     assertionFailure()
                 }
+        }
+
+        private static func smithersMode(
+            _ app: ghostty_app_t,
+            target: ghostty_target_s,
+            v: ghostty_action_smithers_mode_s
+        ) {
+            switch (target.tag) {
+            case GHOSTTY_TARGET_APP:
+                Ghostty.logger.warning("smithers mode does nothing with an app target")
+                return
+
+            case GHOSTTY_TARGET_SURFACE:
+                guard let surface = target.target.surface else { return }
+                guard let surfaceView = self.surfaceView(from: surface) else { return }
+                let active = v.action == GHOSTTY_SMITHERS_ACTION_START
+                NotificationCenter.default.post(
+                    name: .ghosttySmithersModeDidChange,
+                    object: surfaceView,
+                    userInfo: ["active": active]
+                )
+
+            default:
+                assertionFailure()
+            }
         }
 
 

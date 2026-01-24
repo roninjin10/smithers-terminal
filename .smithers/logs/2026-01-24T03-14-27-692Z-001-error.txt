@@ -1,0 +1,26 @@
+============================================================
+METADATA
+============================================================
+timestamp: 2026-01-24T03:14:27.761Z
+
+============================================================
+CONTENT
+============================================================
+36 |         hasInitializedRef.current = true;
+37 |         (async () => {
+38 |             const taskId = db.tasks.start('while_init', whileId);
+39 |             try {
+40 |                 if (db.state.get(statusKey) === null) {
+41 |                     const conditionResult = await props.condition();
+                                                             ^
+TypeError: props.condition is not a function. (In 'props.condition()', 'props.condition' is undefined)
+      at <anonymous> (/Users/williamcory/ghostty/node_modules/smithers-orchestrator/dist/src/components/While.js:41:57)
+      at <anonymous> (/Users/williamcory/ghostty/node_modules/smithers-orchestrator/dist/src/components/While.js:37:10)
+      at <anonymous> (/Users/williamcory/ghostty/node_modules/smithers-orchestrator/dist/src/components/While.js:59:41)
+      at <anonymous> (/Users/williamcory/ghostty/node_modules/smithers-orchestrator/dist/src/reconciler/hooks.js:22:15)
+      at commitHookEffectListMount (/Users/williamcory/ghostty/node_modules/react-reconciler/cjs/react-reconciler.production.js:6427:26)
+      at commitPassiveMountOnFiber (/Users/williamcory/ghostty/node_modules/react-reconciler/cjs/react-reconciler.production.js:7775:25)
+      at recursivelyTraversePassiveMountEffects (/Users/williamcory/ghostty/node_modules/react-reconciler/cjs/react-reconciler.production.js:7750:9)
+      at commitPassiveMountOnFiber (/Users/williamcory/ghostty/node_modules/react-reconciler/cjs/react-reconciler.production.js:7769:9)
+      at recursivelyTraversePassiveMountEffects (/Users/williamcory/ghostty/node_modules/react-reconciler/cjs/react-reconciler.production.js:7750:9)
+      at commitPassiveMountOnFiber (/Users/williamcory/ghostty/node_modules/react-reconciler/cjs/react-reconciler.production.js:7885:9)

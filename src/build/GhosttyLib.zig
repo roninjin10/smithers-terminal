@@ -39,6 +39,16 @@ pub fn initStatic(
     lib.bundle_compiler_rt = true;
     lib.bundle_ubsan_rt = true;
 
+    // SQLite is needed for smithers agent session storage
+    if (deps.config.target.result.os.tag.isDarwin()) {
+        lib.addLibraryPath(.{ .cwd_relative = "/opt/homebrew/opt/sqlite/lib" });
+        lib.addIncludePath(.{ .cwd_relative = "/opt/homebrew/opt/sqlite/include" });
+    }
+    lib.root_module.linkSystemLibrary("sqlite3", .{
+        .preferred_link_mode = .dynamic,
+        .search_strategy = .paths_first,
+    });
+
     // Add our dependencies. Get the list of all static deps so we can
     // build a combined archive if necessary.
     var lib_list = try deps.add(lib);
@@ -86,6 +96,17 @@ pub fn initShared(
         // Fails on self-hosted x86_64
         .use_llvm = true,
     });
+
+    // SQLite is needed for smithers agent session storage
+    if (deps.config.target.result.os.tag.isDarwin()) {
+        lib.addLibraryPath(.{ .cwd_relative = "/opt/homebrew/opt/sqlite/lib" });
+        lib.addIncludePath(.{ .cwd_relative = "/opt/homebrew/opt/sqlite/include" });
+    }
+    lib.root_module.linkSystemLibrary("sqlite3", .{
+        .preferred_link_mode = .dynamic,
+        .search_strategy = .paths_first,
+    });
+
     _ = try deps.add(lib);
 
     // Get our debug symbols

@@ -916,3 +916,18 @@ pub const SearchSelected = struct {
         };
     }
 };
+
+pub const SmithersMode = struct {
+    action: terminal.osc.Command.SmithersMode.Action,
+
+    // Sync with: ghostty_action_smithers_mode_s
+    pub const C = extern struct {
+        action: c_int,
+    };
+
+    pub fn cval(self: SmithersMode) C {
+        return .{
+            .action = @intFromEnum(self.action),
+        };
+    }
+};

@@ -34,12 +34,12 @@ pub fn build(b: *std.Build) !void {
     if (b.systemIntegrationOption("spirv-cross", .{})) {
         module.linkSystemLibrary("spirv-cross-c-shared", dynamic_link_opts);
         if (test_exe) |exe| {
-            exe.linkSystemLibrary2("spirv-cross-c-shared", dynamic_link_opts);
+            exe.root_module.linkSystemLibrary("spirv-cross-c-shared", dynamic_link_opts);
         }
     } else {
         const lib = try buildSpirvCross(b, module, target, optimize);
         b.installArtifact(lib);
-        if (test_exe) |exe| exe.linkLibrary(lib);
+        if (test_exe) |exe| exe.root_module.linkLibrary(lib);
     }
 }
 
@@ -54,11 +54,11 @@ fn buildSpirvCross(
         .root_module = b.createModule(.{
             .target = target,
             .optimize = optimize,
+            .link_libc = true,
+            .link_libcpp = true,
         }),
         .linkage = .static,
     });
-    lib.linkLibC();
-    lib.linkLibCpp();
     if (target.result.os.tag.isDarwin()) {
         const apple_sdk = @import("apple_sdk");
         try apple_sdk.addPaths(b, lib);
@@ -79,9 +79,9 @@ fn buildSpirvCross(
     }
 
     if (b.lazyDependency("spirv_cross", .{})) |upstream| {
-        lib.addIncludePath(upstream.path(""));
+        lib.root_module.addIncludePath(upstream.path(""));
         module.addIncludePath(upstream.path(""));
-        lib.addCSourceFiles(.{
+        lib.root_module.addCSourceFiles(.{
             .root = upstream.path(""),
             .flags = flags.items,
             .files = &.{

@@ -36,6 +36,7 @@ pub fn build(b: *std.Build) !void {
     // All our steps which we'll hook up later. The steps are shown
     // up here just so that they are more self-documenting.
     const libvt_step = b.step("lib-vt", "Build libghostty-vt");
+    const libsmithers_step = b.step("lib-smithers", "Build libsmithers");
     const run_step = b.step("run", "Run the app");
     const run_valgrind_step = b.step(
         "run-valgrind",
@@ -53,6 +54,10 @@ pub fn build(b: *std.Build) !void {
     const translations_step = b.step(
         "update-translations",
         "Update translation files",
+    );
+    const test_smithers_step = b.step(
+        "test-smithers-api",
+        "Run smithers API test with real API key",
     );
 
     // Ghostty resources like terminfo, shell integration, themes, etc.
@@ -117,6 +122,18 @@ pub fn build(b: *std.Build) !void {
     };
     libghostty_vt_shared.install(libvt_step);
     libghostty_vt_shared.install(b.getInstallStep());
+
+    // libsmithers
+    const libsmithers_shared = try buildpkg.SmithersLib.initShared(b, &config);
+    libsmithers_shared.install(libsmithers_step);
+    libsmithers_shared.install(b.getInstallStep());
+
+    // smithers test CLI
+    {
+        const smithers_test = buildpkg.SmithersLib.initTestCli(b, &config);
+        const run_smithers_test = b.addRunArtifact(smithers_test);
+        test_smithers_step.dependOn(&run_smithers_test.step);
+    }
 
     // Helpgen
     if (config.emit_helpgen) deps.help_strings.install();
@@ -291,6 +308,16 @@ pub fn build(b: *std.Build) !void {
         if (config.emit_test_exe) b.installArtifact(test_exe);
         _ = try deps.add(test_exe);
 
+        // SQLite is needed for smithers agent session storage (imported via main_c.zig)
+        if (config.baselineTarget().result.os.tag.isDarwin()) {
+            test_exe.addLibraryPath(.{ .cwd_relative = "/opt/homebrew/opt/sqlite/lib" });
+            test_exe.addIncludePath(.{ .cwd_relative = "/opt/homebrew/opt/sqlite/include" });
+        }
+        test_exe.root_module.linkSystemLibrary("sqlite3", .{
+            .preferred_link_mode = .dynamic,
+            .search_strategy = .paths_first,
+        });
+
         // Normal test running
         const test_run = b.addRunArtifact(test_exe);
         test_step.dependOn(&test_run.step);
@@ -316,5 +343,21 @@ pub fn build(b: *std.Build) !void {
         translations_step.dependOn(v.update_step);
     } else {
         try translations_step.addError("cannot update translations when i18n is disabled", .{});
+    }
+
+    // Smithers CLI - simple tool to activate/deactivate agent mode
+    {
+        const smithers_cli = b.addExecutable(.{
+            .name = "smithers",
+            .root_module = b.createModule(.{
+                .root_source_file = b.path("src/smithers/cli.zig"),
+                .target = config.target,
+                .optimize = config.optimize,
+            }),
+        });
+        b.installArtifact(smithers_cli);
+
+        const smithers_step = b.step("smithers", "Build the smithers CLI");
+        smithers_step.dependOn(&b.addInstallArtifact(smithers_cli, .{}).step);
     }
 }
